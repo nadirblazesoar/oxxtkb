@@ -1,0 +1,60 @@
+#![allow(dead_code)]
+// 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+
+use asymcrypt::cli::InitArgs;
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+static ENV_LOCK: Mutex<()> = Mutex::new(());
+
+pub fn with_password<R>(pw: &str, f: impl FnOnce() -> R) -> R {
+    let _g = ENV_LOCK.lock().unwrap();
+    // SAFETY: serialised with ENV_LOCK to keep this single-threaded.
+    unsafe { std::env::set_var("ASYMCRYPT_PASSWORD", pw) };
+    let out = f();
+    unsafe { std::env::remove_var("ASYMCRYPT_PASSWORD") };
+    out
+}
+
+pub fn random_init(out: PathBuf, recovery_out: PathBuf) -> InitArgs {
+    InitArgs {
+        out,
+        recovery_out: Some(recovery_out),
+        password: false,
+        hex: false,
+        argon2_mem: None,
+        argon2_iters: None,
+        argon2_lanes: None,
+    }
+}
+
+pub fn random_init_hex(out: PathBuf, recovery_out: PathBuf) -> InitArgs {
+    InitArgs {
+        out,
+        recovery_out: Some(recovery_out),
+        password: false,
+        hex: true,
+        argon2_mem: None,
+        argon2_iters: None,
+        argon2_lanes: None,
+    }
+}
+
+pub fn password_init(out: PathBuf) -> InitArgs {
+    InitArgs {
+        out,
+        recovery_out: None,
+        password: true,
+        hex: false,
+        argon2_mem: Some(8 * 1024),
+        argon2_iters: Some(1),
+        argon2_lanes: Some(1),
+    }
+}
+
+pub fn password_init_hex(out: PathBuf) -> InitArgs {
+    InitArgs {
+        hex: true,
+        ..password_init(out)
+    }
+}
